@@ -38,6 +38,7 @@ const SYSTEM_TRAY: &[&str] = &[
 pub struct TrayApp {
     pub name: String,
     pub exe: String,
+    pub path: String,
     pub pids: Vec<u32>,
 }
 
@@ -399,7 +400,13 @@ pub fn tray_apps(own_pid: u32) -> Vec<TrayApp> {
                 tips.get(&path).map(String::as_str).unwrap_or(""),
                 Some(&path),
             );
-            TrayApp { name, exe, pids }
+            let real_path = enumerate::exe_path_of_pid(pids[0]).unwrap_or_else(|| path.clone());
+            TrayApp {
+                name,
+                exe,
+                path: real_path,
+                pids,
+            }
         })
         .collect();
     out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
