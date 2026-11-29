@@ -652,7 +652,7 @@ const ID: &[(&str, &str)] = &[
         "Azr could not hide the Windows taskbar.",
         "Azr tidak dapat menyembunyikan taskbar Windows.",
     ),
-    ("About & Support", "Tentang & Dukungan"),
+    ("About & Support", "Tentang Aplikasi & Dukungan"),
     ("About Azr", "Tentang Azr"),
     ("Open Azr on GitHub", "Buka Azr di GitHub"),
     ("Ericismee/Azr · Star the project if you enjoy Azr", "Ericismee/Azr · Beri bintang jika Anda menyukai Azr"),
