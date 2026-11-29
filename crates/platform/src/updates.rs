@@ -57,8 +57,8 @@ use windows::core::w;
 use windows::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ};
 use windows::Win32::System::SystemInformation::GetSystemDirectoryW;
 
-const LATEST: &str = "https://api.github.com/repos/Ericismee/Azr/releases/latest";
-const DOWNLOADS: &str = "https://github.com/Ericismee/Azr/releases/download";
+const LATEST: &str = "https://api.github.com/repos/caya8205-2/Azr/releases/latest";
+const DOWNLOADS: &str = "https://github.com/caya8205-2/Azr/releases/download";
 const MAX_INSTALLER: usize = 64 * 1024 * 1024;
 
 #[derive(Clone, Debug)]

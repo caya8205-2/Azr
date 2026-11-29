@@ -167,6 +167,7 @@ enum Action {
     Close,
     Minimize,
     ProjectRepo,
+    ProjectBuild,
     CheckUpdates,
     InstallUpdate,
     ProjectCommunity,
@@ -1587,9 +1588,10 @@ impl Win {
                     let center = lx + inner * d / 2.0;
                     self.text(c, "Azr", center, cy + 73.0 * d, 21.0, 700, look.fg, 1.0, 1);
                     let version = format!(
-                        "{} {}  ·  Ericismee",
+                        "{} {}  ·  {}",
                         prefs::tr("Version"),
-                        env!("CARGO_PKG_VERSION")
+                        env!("CARGO_PKG_VERSION"),
+                        prefs::tr("Fork build")
                     );
                     self.text(
                         c,
@@ -1813,8 +1815,13 @@ impl Win {
                         vec![
                             ("English", Action::Lang(Lang::En)),
                             ("Tiếng Việt", Action::Lang(Lang::Vi)),
+                            ("Bahasa Indonesia", Action::Lang(Lang::Id)),
                         ],
-                        if s.lang == Lang::En { 0 } else { 1 },
+                        match s.lang {
+                            Lang::En => 0,
+                            Lang::Vi => 1,
+                            Lang::Id => 2,
+                        },
                     )],
                 ),
                 (
@@ -2487,6 +2494,12 @@ impl Win {
                             prefs::tr("Ericismee/Azr · Star the project if you enjoy Azr"),
                             "\u{E734}",
                             Action::ProjectRepo,
+                        ),
+                        RowDef::ProjectLink(
+                            prefs::tr("Open this Azr build on GitHub"),
+                            prefs::tr("caya8205-2/Azr · Releases and source for this fork"),
+                            "\u{E8F4}",
+                            Action::ProjectBuild,
                         ),
                         RowDef::ProjectLink(
                             prefs::tr("Share your desktop"),
@@ -3529,6 +3542,9 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 Some(Action::MainDisplay(id)) => prefs::update(|s| s.main_display = id),
                 Some(Action::ProjectRepo) => {
                     azr_platform::launch::open("https://github.com/Ericismee/Azr")
+                }
+                Some(Action::ProjectBuild) => {
+                    azr_platform::launch::open("https://github.com/caya8205-2/Azr")
                 }
                 Some(Action::CheckUpdates) => crate::updates::check(),
                 Some(Action::InstallUpdate) => crate::updates::install(),

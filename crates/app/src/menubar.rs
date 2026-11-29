@@ -820,9 +820,13 @@ impl Bar {
         let months_vi = [
             "Th1", "Th2", "Th3", "Th4", "Th5", "Th6", "Th7", "Th8", "Th9", "Th10", "Th11", "Th12",
         ];
+        let months_id = [
+            "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+        ];
         let mon = match lang {
             azr_core::i18n::Lang::En => months_en[(n.month - 1) as usize % 12],
             azr_core::i18n::Lang::Vi => months_vi[(n.month - 1) as usize % 12],
+            azr_core::i18n::Lang::Id => months_id[(n.month - 1) as usize % 12],
         };
         let time = if prefs::get().clock_24h {
             format!("{:02}:{:02}", n.hour, n.minute)
@@ -836,6 +840,7 @@ impl Bar {
         match lang {
             azr_core::i18n::Lang::En => format!("{} {} {}  {}", days[wd % 7], mon, n.day, time),
             azr_core::i18n::Lang::Vi => format!("{} {} {}  {}", days[wd % 7], n.day, mon, time),
+            azr_core::i18n::Lang::Id => format!("{} {} {}  {}", days[wd % 7], n.day, mon, time),
         }
     }
 

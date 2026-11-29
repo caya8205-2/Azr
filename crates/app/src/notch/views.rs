@@ -1762,13 +1762,13 @@ fn calendar_card(
 ) {
     use azr_core::island::calendar::{add_days, month_short, weekday, weekday_short};
     card(p, c, x, y, w, h);
-    let en = crate::prefs::get().lang == azr_core::i18n::Lang::En;
+    let lang = crate::prefs::get().lang;
     let cal = &d.cal;
     let accent = crate::prefs::accent();
     let (sy, sm, sd) = cal.sel;
     p.text(
         c,
-        month_short(sm, en),
+        month_short(sm, lang),
         x + p.px(16.0),
         y + p.px(12.0),
         18.0,
@@ -1798,7 +1798,7 @@ fn calendar_card(
         let cx = left + cell * (i + 2) as f32 + cell / 2.0;
         let selected = i == 0;
         let today = (yy, mm, dd) == cal.today;
-        let wd = weekday_short(weekday(yy, mm, dd), en);
+        let wd = weekday_short(weekday(yy, mm, dd), lang == azr_core::i18n::Lang::En);
         let n0 = kids(c);
         p.text(
             c,

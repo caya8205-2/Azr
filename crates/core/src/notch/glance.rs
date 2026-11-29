@@ -14,7 +14,7 @@ pub fn date_label(year: i32, month: u32, day: u32, lang: Lang) -> String {
     use crate::island::calendar;
     let weekday = calendar::weekday(year, month, day) as usize;
     let days = crate::i18n::weekday_labels(lang, false, calendar::weekday_labels(false));
-    let month = calendar::month_short(month, lang == Lang::En);
+    let month = calendar::month_short(month, lang);
     format!("{}, {day} {month}", days[weekday])
 }
 
@@ -57,6 +57,10 @@ pub fn greeting(hour: u32, lang: Lang) -> &'static str {
         (Daypart::Noon, Lang::Vi) => "Chào buổi trưa",
         (Daypart::Afternoon, Lang::Vi) => "Chào buổi chiều",
         (Daypart::Night, Lang::Vi) => "Chào buổi tối",
+        (Daypart::Morning, Lang::Id) => "Selamat pagi",
+        (Daypart::Noon, Lang::Id) => "Selamat siang",
+        (Daypart::Afternoon, Lang::Id) => "Selamat sore",
+        (Daypart::Night, Lang::Id) => "Selamat malam",
         (Daypart::Morning, Lang::En) => "Good morning",
         (Daypart::Noon | Daypart::Afternoon, Lang::En) => "Good afternoon",
         (Daypart::Night, Lang::En) => "Good evening",
