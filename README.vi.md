@@ -3,7 +3,7 @@
 <h1>Azr</h1>
 <p>Tùy biến giao diện Windows 11.</p>
 
-[English](README.md) · [Tiếng Việt](README.vi.md)
+[English](README.md) · [Tiếng Việt](README.vi.md) · [Bahasa Indonesia](README.id.md)
 
 [![Build](https://github.com/caya8205-2/Azr/actions/workflows/ci.yml/badge.svg)](https://github.com/caya8205-2/Azr/actions/workflows/ci.yml)
 [![Stars](https://img.shields.io/github/stars/caya8205-2/Azr?style=flat)](https://github.com/caya8205-2/Azr/stargazers)
@@ -13,9 +13,9 @@
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-64748b)](LICENSE.md)
 </div>
 
-Azr là ứng dụng tùy biến giao diện dành cho **Windows 11**, lấy cảm hứng từ macOS. Ứng dụng bổ sung Dock, Dynamic Island, thanh menu, bảng điều khiển nhanh và widget, đồng thời cho phép điều chỉnh giao diện theo nhu cầu sử dụng. Azr hỗ trợ tiếng Việt và tiếng Anh.
+Azr là ứng dụng tùy biến giao diện dành cho **Windows 11**, lấy cảm hứng từ macOS. Ứng dụng bổ sung Dock, Dynamic Island, thanh menu, bảng điều khiển nhanh và widget, đồng thời cho phép điều chỉnh giao diện theo nhu cầu sử dụng. Azr hỗ trợ tiếng Anh, tiếng Việt và tiếng Indonesia.
 
-> Đây là bản fork tự duy trì của [Ericismee/Azr](https://github.com/Ericismee/Azr). Số phiên bản được đánh độc lập, nên `0.2.0` ở bản fork này không giống upstream `0.1.10`.
+> Đây là bản fork tự duy trì của [Ericismee/Azr](https://github.com/Ericismee/Azr). Số phiên bản được đánh độc lập, nên `0.3.0` ở bản fork này không giống upstream `0.1.10`.
 
 **[Tải bản mới nhất](https://github.com/caya8205-2/Azr/releases/latest)** · [Ảnh giao diện](#ảnh-giao-diện) · [English](README.md)
 

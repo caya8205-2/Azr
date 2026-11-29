@@ -31,9 +31,9 @@ try {
     $run=Join-Path $PSScriptRoot ('dist\build-'+[guid]::NewGuid().ToString('N'))
     $stage=Join-Path $run ('Azr-'+$version)
     New-Item -ItemType Directory -Force $stage | Out-Null
-    Copy-Item -LiteralPath 'target\release\azr.exe','target\release\azr-guard.exe','README.md','README.vi.md','LICENSE.md' -Destination $stage
+    Copy-Item -LiteralPath 'target\release\azr.exe','target\release\azr-guard.exe','README.md','README.vi.md','README.id.md','LICENSE.md' -Destination $stage
     Copy-Item -LiteralPath 'assets\fonts','assets\brand','legal','docs' -Destination $stage -Recurse
-    foreach($readme in @('README.md','README.vi.md')) {
+    foreach($readme in @('README.md','README.vi.md','README.id.md')) {
         $readmePath=Join-Path $stage $readme
         (Get-Content -LiteralPath $readmePath -Raw -Encoding UTF8).Replace('assets/brand/','brand/') | Set-Content -LiteralPath $readmePath -Encoding UTF8
     }

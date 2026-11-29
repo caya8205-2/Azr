@@ -3,7 +3,7 @@
 <h1>Azr</h1>
 <p>Desktop customization for Windows 11.</p>
 
-[English](README.md) · [Tiếng Việt](README.vi.md)
+[English](README.md) · [Tiếng Việt](README.vi.md) · [Bahasa Indonesia](README.id.md)
 
 [![Build](https://github.com/caya8205-2/Azr/actions/workflows/ci.yml/badge.svg)](https://github.com/caya8205-2/Azr/actions/workflows/ci.yml)
 [![Stars](https://img.shields.io/github/stars/caya8205-2/Azr?style=flat)](https://github.com/caya8205-2/Azr/stargazers)
@@ -13,9 +13,9 @@
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-64748b)](LICENSE.md)
 </div>
 
-Azr is a desktop customization app for **Windows 11**, inspired by macOS. It adds a Dock, Dynamic Island, menu bar, quick controls, and desktop widgets, with appearance settings you can adjust to suit your workflow. Available in English and Vietnamese.
+Azr is a desktop customization app for **Windows 11**, inspired by macOS. It adds a Dock, Dynamic Island, menu bar, quick controls, and desktop widgets, with appearance settings you can adjust to suit your workflow. Available in English, Vietnamese, and Indonesian.
 
-> This is a self-maintained fork of [Ericismee/Azr](https://github.com/Ericismee/Azr). Versions here are numbered independently, so `0.2.0` in this fork is not the same as upstream `0.1.10`.
+> This is a self-maintained fork of [Ericismee/Azr](https://github.com/Ericismee/Azr). Versions here are numbered independently, so `0.3.0` in this fork is not the same as upstream `0.1.10`.
 
 **[Download the latest release](https://github.com/caya8205-2/Azr/releases/latest)** · [Screenshots](#screenshots) · [Tiếng Việt](README.vi.md)
 
