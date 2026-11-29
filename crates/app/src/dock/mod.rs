@@ -1849,15 +1849,7 @@ impl Dock {
                     .or_else(|| live().next());
 
                 if let Some(target) = target.filter(|_| !new_window) {
-                    let minimized = focus::is_minimized(target);
-                    let activated = self.activate_target(target);
-                    if activated && minimized {
-                        // Restoring plays an animation out of this icon, so the dock
-                        // has to stay on screen for it.
-                        self.start_grace();
-                        return;
-                    }
-                    if !activated && task_manager && visible.is_none() {
+                    if !self.activate_target(target) && task_manager && visible.is_none() {
                         launch::task_manager();
                     }
                 } else if task_manager {
@@ -1869,31 +1861,11 @@ impl Dock {
                     }
                     log::line("dock", &format!("luncurkan {}", it.path));
                 }
-                self.after_activation();
             }
             Entry::Sep => {}
-            Entry::Trash => {
-                launch::open("shell:RecycleBinFolder");
-                self.after_activation();
-            }
-            Entry::Downloads => {
-                self.open_stack();
-                self.after_activation();
-            }
+            Entry::Trash => launch::open("shell:RecycleBinFolder"),
+            Entry::Downloads => self.open_stack(),
         }
-    }
-
-    /// Activations launch or focus another window, so the pointer is about to
-    /// leave. Drop the grace period and the idle delay instead of leaving the dock
-    /// on top of the window the user just switched to.
-    fn after_activation(&mut self) {
-        if self.interacting() {
-            return;
-        }
-        self.grace = false;
-        kill(self.hwnd, TIMER_GRACE);
-        self.idle_timer = IdleTimer::default();
-        self.update_visibility();
     }
 
     fn activate_target(&self, target: isize) -> bool {
