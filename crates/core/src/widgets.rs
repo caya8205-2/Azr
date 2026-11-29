@@ -127,11 +127,50 @@ pub struct Placed {
     pub kind: Kind,
     pub x: i32,
     pub y: i32,
+    /// City indices into `CITIES` for the World Clock. Sentinel `u8::MAX` means
+    /// "use the default strip"; an empty selection can never happen because the
+    /// picker refuses to drop the last city.
+    pub cities: [u8; 4],
+}
+
+pub const DEFAULT_CITIES: [u8; 4] = [0, 1, 2, 3];
+
+impl Placed {
+    pub fn new(kind: Kind, x: i32, y: i32) -> Self {
+        Placed {
+            kind,
+            x,
+            y,
+            cities: DEFAULT_CITIES,
+        }
+    }
+
+    pub fn city_names(&self) -> Vec<&'static str> {
+        self.cities
+            .iter()
+            .filter(|c| (**c as usize) < CITIES.len())
+            .map(|c| CITIES[*c as usize].name)
+            .collect()
+    }
 }
 
 pub fn to_text(list: &[Placed]) -> String {
     list.iter()
-        .map(|p| format!("{} {} {}\n", p.kind.key(), p.x, p.y))
+        .map(|p| {
+            let mut line = format!("{} {} {}", p.kind.key(), p.x, p.y);
+            if p.kind == Kind::WorldClock && p.cities != DEFAULT_CITIES {
+                for c in p
+                    .cities
+                    .iter()
+                    .take_while(|c| (**c as usize) < CITIES.len())
+                {
+                    line.push(' ');
+                    line.push_str(&c.to_string());
+                }
+            }
+            line.push('\n');
+            line
+        })
         .collect()
 }
 
@@ -143,7 +182,23 @@ pub fn from_text(t: &str) -> Vec<Placed> {
             let kind = Kind::parse(it.next()?)?;
             let x = it.next()?.parse().ok()?;
             let y = it.next()?.parse().ok()?;
-            Some(Placed { kind, x, y })
+            let mut cities: Vec<u8> = it
+                .filter_map(|c| c.parse::<u8>().ok())
+                .filter(|c| (*c as usize) < CITIES.len())
+                .collect();
+            cities.truncate(DEFAULT_CITIES.len());
+            if cities.is_empty() {
+                return Some(Placed::new(kind, x, y));
+            }
+            cities.resize(DEFAULT_CITIES.len(), u8::MAX);
+            let mut slots = DEFAULT_CITIES;
+            slots.copy_from_slice(&cities);
+            Some(Placed {
+                kind,
+                x,
+                y,
+                cities: slots,
+            })
         })
         .collect()
 }
@@ -177,26 +232,10 @@ pub fn default_layout(area: Rect, dpi: f32) -> [Placed; 4] {
     let left = area.0 + (last_col - 1) * step;
     let top = area.1;
     [
-        Placed {
-            kind: Kind::Calendar,
-            x: left,
-            y: top,
-        },
-        Placed {
-            kind: Kind::Clock,
-            x: left + step,
-            y: top,
-        },
-        Placed {
-            kind: Kind::Battery,
-            x: left,
-            y: top + step,
-        },
-        Placed {
-            kind: Kind::System,
-            x: left + step,
-            y: top + step,
-        },
+        Placed::new(Kind::Calendar, left, top),
+        Placed::new(Kind::Clock, left + step, top),
+        Placed::new(Kind::Battery, left, top + step),
+        Placed::new(Kind::System, left + step, top + step),
     ]
 }
 
@@ -421,24 +460,36 @@ mod tests {
     #[test]
     fn placed_round_trips_and_skips_junk() {
         let list = vec![
-            Placed {
-                kind: Kind::Clock,
-                x: 10,
-                y: -20,
-            },
-            Placed {
-                kind: Kind::WorldClock,
-                x: 300,
-                y: 40,
-            },
+            Placed::new(Kind::Clock, 10, -20),
+            Placed::new(Kind::WorldClock, 300, 40),
         ];
         assert_eq!(from_text(&to_text(&list)), list);
         assert_eq!(
             from_text("nope 1 2\nclock x 3\nbattery 5 6\n"),
-            vec![Placed {
-                kind: Kind::Battery,
-                x: 5,
-                y: 6
+            vec![Placed::new(Kind::Battery, 5, 6)]
+        );
+    }
+
+    #[test]
+    fn world_clock_city_selection_round_trips_and_old_text_still_loads() {
+        let mut world = Placed::new(Kind::WorldClock, 300, 40);
+        world.cities = [2, 0, u8::MAX, u8::MAX];
+        let list = vec![Placed::new(Kind::Clock, 10, 20), world];
+        assert_eq!(from_text(&to_text(&list)), list);
+        assert_eq!(world.city_names(), vec!["Tokyo", "Jakarta"]);
+
+        // Files written before this change have no city field at all.
+        assert_eq!(
+            from_text("world 1 2\n"),
+            vec![Placed::new(Kind::WorldClock, 1, 2)]
+        );
+        // Out-of-range indices are dropped instead of trusted.
+        assert_eq!(
+            from_text("world 1 2 9 1\n"),
+            vec![{
+                let mut p = Placed::new(Kind::WorldClock, 1, 2);
+                p.cities = [1, u8::MAX, u8::MAX, u8::MAX];
+                p
             }]
         );
     }
