@@ -5,17 +5,19 @@
 
 [English](README.md) · [Tiếng Việt](README.vi.md)
 
-[![Build](https://github.com/Ericismee/Azr/actions/workflows/ci.yml/badge.svg)](https://github.com/Ericismee/Azr/actions/workflows/ci.yml)
-[![Stars](https://img.shields.io/github/stars/Ericismee/Azr?style=flat)](https://github.com/Ericismee/Azr/stargazers)
-[![Forks](https://img.shields.io/github/forks/Ericismee/Azr?style=flat)](https://github.com/Ericismee/Azr/forks)
-[![Downloads](https://img.shields.io/github/downloads/Ericismee/Azr/total?style=flat&label=downloads)](https://github.com/Ericismee/Azr/releases)
+[![Build](https://github.com/caya8205-2/Azr/actions/workflows/ci.yml/badge.svg)](https://github.com/caya8205-2/Azr/actions/workflows/ci.yml)
+[![Stars](https://img.shields.io/github/stars/caya8205-2/Azr?style=flat)](https://github.com/caya8205-2/Azr/stargazers)
+[![Forks](https://img.shields.io/github/forks/caya8205-2/Azr?style=flat)](https://github.com/caya8205-2/Azr/forks)
+[![Downloads](https://img.shields.io/github/downloads/caya8205-2/Azr/total?style=flat&label=downloads)](https://github.com/caya8205-2/Azr/releases)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078D4)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-64748b)](LICENSE.md)
 </div>
 
 Azr is a desktop customization app for **Windows 11**, inspired by macOS. It adds a Dock, Dynamic Island, menu bar, quick controls, and desktop widgets, with appearance settings you can adjust to suit your workflow. Available in English and Vietnamese.
 
-**[Download the latest release](https://github.com/Ericismee/Azr/releases/latest)** · [Share your desktop](https://github.com/Ericismee/Azr/discussions/3) · [Screenshots](#screenshots) · [Tiếng Việt](README.vi.md)
+> This is a self-maintained fork of [Ericismee/Azr](https://github.com/Ericismee/Azr). Versions here are numbered independently, so `0.2.0` in this fork is not the same as upstream `0.1.10`.
+
+**[Download the latest release](https://github.com/caya8205-2/Azr/releases/latest)** · [Screenshots](#screenshots) · [Tiếng Việt](README.vi.md)
 
 ## Main features
 
@@ -58,7 +60,7 @@ Azr is a desktop customization app for **Windows 11**, inspired by macOS. It add
 
 </details>
 
-*What does Azr look like on your desktop? [Share your setup](https://github.com/Ericismee/Azr/discussions/3).*
+*What does Azr look like on your desktop? [See more screenshots](https://github.com/Ericismee/Azr/discussions/3).*
 ## Resource usage
 
 ![Azr processes in Task Manager](docs/assets/process-memory.png)
@@ -67,13 +69,13 @@ In this Task Manager snapshot, Azr shows **6.6 MB** of memory and **0.1% CPU**, 
 
 ## Download and run
 
-Use the installer for your edition of Windows. These links follow the [latest stable release](https://github.com/Ericismee/Azr/releases/latest).
+Use the installer for your edition of Windows. These links follow the [latest stable release](https://github.com/caya8205-2/Azr/releases/latest).
 
-- **[Windows 11 x64 installer](https://github.com/Ericismee/Azr/releases/latest/download/Azr-Setup-Windows11-x64.exe)** is the recommended download for Windows 11.
-- **[Windows 10 22H2 x64 installer](https://github.com/Ericismee/Azr/releases/latest/download/Azr-Setup-Windows10-x64.exe)** is a compatibility preview for build 19045. Testing on Windows 10 itself is still pending.
-- **[Portable ZIP for x64](https://github.com/Ericismee/Azr/releases/latest/download/Azr-Windows-x64-Portable.zip)** contains both executables, DLLs, fonts, and branding. Extract the whole archive before opening `azr.exe`.
+- **[Windows 11 x64 installer](https://github.com/caya8205-2/Azr/releases/latest/download/Azr-Setup-Windows11-x64.exe)** is the recommended download for Windows 11.
+- **[Windows 10 22H2 x64 installer](https://github.com/caya8205-2/Azr/releases/latest/download/Azr-Setup-Windows10-x64.exe)** is a compatibility preview for build 19045. Testing on Windows 10 itself is still pending.
+- **[Portable ZIP for x64](https://github.com/caya8205-2/Azr/releases/latest/download/Azr-Windows-x64-Portable.zip)** contains both executables, DLLs, fonts, and branding. Extract the whole archive before opening `azr.exe`.
 
-The installers include the required Visual C++ DLLs and install for the current user in `%LOCALAPPDATA%\Programs\Azr`. All packages target x64 Intel and AMD systems. The executables are unsigned. Use [`SHA256SUMS.txt`](https://github.com/Ericismee/Azr/releases/latest/download/SHA256SUMS.txt) to verify your download. See the [build guide](docs/BUILD.md) for source builds.
+The installers include the required Visual C++ DLLs and install for the current user in `%LOCALAPPDATA%\Programs\Azr`. All packages target x64 Intel and AMD systems. The executables are unsigned. Use [`SHA256SUMS.txt`](https://github.com/caya8205-2/Azr/releases/latest/download/SHA256SUMS.txt) to verify your download. See the [build guide](docs/BUILD.md) for source builds.
 
 ## Configuration and privacy
 
@@ -83,11 +85,11 @@ Online lyrics use an external service. Local file sharing uses unencrypted HTTP 
 
 ## Feedback and contributions
 
-Share a screenshot and your favorite settings in the [Desktop Showcase](https://github.com/Ericismee/Azr/discussions/3). Join [Discussions](https://github.com/Ericismee/Azr/discussions) for questions and ideas, or open an [Issue](https://github.com/Ericismee/Azr/issues) to report a reproducible bug.
+This repository is a self-maintained fork of [Ericismee/Azr](https://github.com/Ericismee/Azr). It publishes its own releases and does not send pull requests upstream, so changes here are not reviewed by the original author.
 
-If Azr has earned a place on your desktop, consider starring the repository so you can find it again.
+Issues and Discussions are disabled in this fork. For questions, ideas, and bug reports, use the [upstream Discussions](https://github.com/Ericismee/Azr/discussions) and [Issues](https://github.com/Ericismee/Azr/issues), keeping in mind that maintainers there track the upstream code, not this fork.
 
-[![Star history](https://api.star-history.com/svg?repos=Ericismee/Azr&type=Date)](https://www.star-history.com/#Ericismee/Azr&Date)
+[![Star history](https://api.star-history.com/svg?repos=caya8205-2/Azr&type=Date)](https://www.star-history.com/#caya8205-2/Azr&Date)
 
 ## License
 

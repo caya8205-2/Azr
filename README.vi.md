@@ -5,17 +5,19 @@
 
 [English](README.md) · [Tiếng Việt](README.vi.md)
 
-[![Build](https://github.com/Ericismee/Azr/actions/workflows/ci.yml/badge.svg)](https://github.com/Ericismee/Azr/actions/workflows/ci.yml)
-[![Stars](https://img.shields.io/github/stars/Ericismee/Azr?style=flat)](https://github.com/Ericismee/Azr/stargazers)
-[![Forks](https://img.shields.io/github/forks/Ericismee/Azr?style=flat)](https://github.com/Ericismee/Azr/forks)
-[![Lượt tải](https://img.shields.io/github/downloads/Ericismee/Azr/total?style=flat&label=downloads)](https://github.com/Ericismee/Azr/releases)
+[![Build](https://github.com/caya8205-2/Azr/actions/workflows/ci.yml/badge.svg)](https://github.com/caya8205-2/Azr/actions/workflows/ci.yml)
+[![Stars](https://img.shields.io/github/stars/caya8205-2/Azr?style=flat)](https://github.com/caya8205-2/Azr/stargazers)
+[![Forks](https://img.shields.io/github/forks/caya8205-2/Azr?style=flat)](https://github.com/caya8205-2/Azr/forks)
+[![Lượt tải](https://img.shields.io/github/downloads/caya8205-2/Azr/total?style=flat&label=downloads)](https://github.com/caya8205-2/Azr/releases)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078D4)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-64748b)](LICENSE.md)
 </div>
 
 Azr là ứng dụng tùy biến giao diện dành cho **Windows 11**, lấy cảm hứng từ macOS. Ứng dụng bổ sung Dock, Dynamic Island, thanh menu, bảng điều khiển nhanh và widget, đồng thời cho phép điều chỉnh giao diện theo nhu cầu sử dụng. Azr hỗ trợ tiếng Việt và tiếng Anh.
 
-**[Tải bản mới nhất](https://github.com/Ericismee/Azr/releases/latest)** · [Ảnh giao diện](#ảnh-giao-diện) · [English](README.md) · [Khoe desktop của bạn](https://github.com/Ericismee/Azr/discussions/3)
+> Đây là bản fork tự duy trì của [Ericismee/Azr](https://github.com/Ericismee/Azr). Số phiên bản được đánh độc lập, nên `0.2.0` ở bản fork này không giống upstream `0.1.10`.
+
+**[Tải bản mới nhất](https://github.com/caya8205-2/Azr/releases/latest)** · [Ảnh giao diện](#ảnh-giao-diện) · [English](README.md)
 
 ## Tính năng chính
 
@@ -58,7 +60,7 @@ Azr là ứng dụng tùy biến giao diện dành cho **Windows 11**, lấy c�
 
 </details>
 
-*Bạn tùy biến Azr thế nào? [Chia sẻ ảnh desktop của bạn](https://github.com/Ericismee/Azr/discussions/3).*
+*Azr trông thế nào trên desktop của bạn? [Xem thêm ảnh giao diện](https://github.com/Ericismee/Azr/discussions/3).*
 ## Mức sử dụng tài nguyên
 
 ![Tiến trình Azr trong Task Manager](docs/assets/process-memory.png)
@@ -67,13 +69,13 @@ Trong ảnh Task Manager này, Azr hiển thị **6,6 MB** bộ nhớ và **0,1%
 
 ## Tải và sử dụng
 
-Chọn bộ cài theo phiên bản Windows đang dùng. Các liên kết luôn trỏ đến [bản chính thức mới nhất](https://github.com/Ericismee/Azr/releases/latest).
+Chọn bộ cài theo phiên bản Windows đang dùng. Các liên kết luôn trỏ đến [bản chính thức mới nhất](https://github.com/caya8205-2/Azr/releases/latest).
 
-- **[Bộ cài Windows 11 x64](https://github.com/Ericismee/Azr/releases/latest/download/Azr-Setup-Windows11-x64.exe)** dành cho người dùng Windows 11.
-- **[Bộ cài Windows 10 22H2 x64](https://github.com/Ericismee/Azr/releases/latest/download/Azr-Setup-Windows10-x64.exe)** là bản thử tương thích cho build 19045. Vẫn cần kiểm thử trên Windows 10 thật.
-- **[Bản portable x64](https://github.com/Ericismee/Azr/releases/latest/download/Azr-Windows-x64-Portable.zip)** gồm hai EXE, DLL, font và logo. Giải nén toàn bộ ZIP rồi mở `azr.exe`.
+- **[Bộ cài Windows 11 x64](https://github.com/caya8205-2/Azr/releases/latest/download/Azr-Setup-Windows11-x64.exe)** dành cho người dùng Windows 11.
+- **[Bộ cài Windows 10 22H2 x64](https://github.com/caya8205-2/Azr/releases/latest/download/Azr-Setup-Windows10-x64.exe)** là bản thử tương thích cho build 19045. Vẫn cần kiểm thử trên Windows 10 thật.
+- **[Bản portable x64](https://github.com/caya8205-2/Azr/releases/latest/download/Azr-Windows-x64-Portable.zip)** gồm hai EXE, DLL, font và logo. Giải nén toàn bộ ZIP rồi mở `azr.exe`.
 
-Hai bộ cài có sẵn các DLL Visual C++ cần thiết và cài cho tài khoản hiện tại tại `%LOCALAPPDATA%\Programs\Azr`. Các gói dành cho máy Intel hoặc AMD x64. EXE chưa được ký số. Dùng [`SHA256SUMS.txt`](https://github.com/Ericismee/Azr/releases/latest/download/SHA256SUMS.txt) để đối chiếu tệp tải về. Xem [hướng dẫn tự build](docs/BUILD.md).
+Hai bộ cài có sẵn các DLL Visual C++ cần thiết và cài cho tài khoản hiện tại tại `%LOCALAPPDATA%\Programs\Azr`. Các gói dành cho máy Intel hoặc AMD x64. EXE chưa được ký số. Dùng [`SHA256SUMS.txt`](https://github.com/caya8205-2/Azr/releases/latest/download/SHA256SUMS.txt) để đối chiếu tệp tải về. Xem [hướng dẫn tự build](docs/BUILD.md).
 
 ## Cấu hình và quyền riêng tư
 
@@ -83,11 +85,11 @@ Lời bài hát trực tuyến dùng dịch vụ bên ngoài. Chia sẻ tệp n�
 
 ## Phản hồi và đóng góp
 
-Đăng ảnh và chia sẻ cách tùy biến trong mục [Khoe desktop Azr](https://github.com/Ericismee/Azr/discussions/3). Bạn có thể đặt câu hỏi và góp ý tại [Discussions](https://github.com/Ericismee/Azr/discussions) hoặc mở [Issue](https://github.com/Ericismee/Azr/issues) để báo lỗi có thể tái hiện.
+Đây là bản fork tự duy trì của [Ericismee/Azr](https://github.com/Ericismee/Azr). Bản fork tự phát hành release và không gửi pull request lên upstream, nên thay đổi ở đây không được tác giả gốc xem xét.
 
-Nếu bạn thích dùng Azr, hãy tặng repo một sao để dễ tìm lại trên GitHub.
+Mục Issues và Discussions đã tắt trong bản fork này. Để đặt câu hỏi, góp ý và báo lỗi, hãy dùng [Discussions](https://github.com/Ericismee/Azr/discussions) và [Issues](https://github.com/Ericismee/Azr/issues) của upstream, lưu ý rằng người duy trì ở đó theo dõi mã nguồn upstream chứ không phải bản fork này.
 
-[![Lịch sử sao](https://api.star-history.com/svg?repos=Ericismee/Azr&type=Date)](https://www.star-history.com/#Ericismee/Azr&Date)
+[![Lịch sử sao](https://api.star-history.com/svg?repos=caya8205-2/Azr&type=Date)](https://www.star-history.com/#caya8205-2/Azr&Date)
 
 ## Giấy phép
 
