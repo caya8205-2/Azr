@@ -111,12 +111,18 @@ jobs:
           New-Item -ItemType Directory -Force 'dist\release' | Out-Null
           node scripts/generate-updates-json.mjs ${{ steps.version.outputs.value }} 'dist\release'
 
+      - name: Generate release notes
+        if: steps.guard.outputs.publish == 'true'
+        shell: pwsh
+        run: node scripts/release-notes.mjs ${{ steps.version.outputs.value }} --write
+
       - name: Publish release
         if: steps.guard.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.value }}
           name: Azr ${{ steps.version.outputs.value }}
+          body_path: RELEASE_NOTES.md
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |

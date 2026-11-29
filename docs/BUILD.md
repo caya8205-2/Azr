@@ -21,6 +21,17 @@ Releases are published by CI, not by hand:
 
 `updates.json` is the manifest the in-app update checker reads first; it falls back to the GitHub API when the manifest is missing.
 
+### Release notes
+
+`node scripts/release-notes.mjs <version> --write` writes `RELEASE_NOTES.md` from the commits between the previous tag and `HEAD`. The release workflow runs it, so notes are never empty; a reverted commit is dropped together with its revert, and version-bump commits are skipped. Without `--write` the notes are printed to stdout for review.
+
+To fix notes on an already published release:
+
+```powershell
+node scripts/release-notes.mjs 0.3.1 --write
+gh release edit v0.3.1 --repo caya8205-2/Azr --notes-file RELEASE_NOTES.md
+```
+
 ```powershell
 cargo fmt --all -- --check
 cargo test --locked --workspace
