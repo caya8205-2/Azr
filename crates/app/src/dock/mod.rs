@@ -2580,6 +2580,17 @@ fn xy(lp: LPARAM) -> (f32, f32) {
 unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {
         WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as isize),
+        WM_NCHITTEST => {
+            // While the hide animation runs the window is still on screen. Returning
+            // HTTRANSPARENT lets the press reach the window underneath instead of
+            // being swallowed by the dock.
+            let hidden = with_dock(hwnd, |d| !d.shown).unwrap_or(false);
+            LRESULT(if hidden {
+                HTTRANSPARENT as isize
+            } else {
+                DefWindowProcW(hwnd, msg, wp, lp).0
+            })
+        }
         WM_MOUSEMOVE => {
             let (x, y) = xy(lp);
             with_dock(hwnd, |d| {
