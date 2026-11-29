@@ -315,6 +315,8 @@ fn action_glyph(id: &str) -> (&'static str, [u8; 3]) {
         "calc" => ("\u{E8EF}", [255, 149, 0]),
         "taskmgr" => ("\u{E9D9}", [99, 99, 108]),
         "settings" => ("\u{E713}", [142, 142, 147]),
+        "copyfgpath" => ("\u{E8C8}", [10, 132, 255]),
+        "restartexp" => ("\u{E72C}", [48, 209, 88]),
         _ => ("\u{E74D}", [255, 69, 58]),
     }
 }
@@ -2498,6 +2500,21 @@ fn run_action(id: &str) {
         "taskmgr" => launch::task_manager(),
         "settings" => launch::open("ms-settings:"),
         "clearclip" => clipboard::clear(),
+        "copyfgpath" => {
+            let fg = azr_platform::wins::focus::foreground();
+            if fg != 0 {
+                let mut pid = 0u32;
+                unsafe {
+                    GetWindowThreadProcessId(HWND(fg as *mut _), Some(&mut pid));
+                }
+                if let Some(path) = azr_platform::wins::enumerate::exe_path_of_pid(pid) {
+                    clipboard::copy_text(&path);
+                }
+            }
+        }
+        "restartexp" => {
+            launch::run("taskkill.exe", "/f /im explorer.exe");
+        }
         _ => {}
     }
 }

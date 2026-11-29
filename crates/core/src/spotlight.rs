@@ -127,6 +127,18 @@ pub const ACTIONS: &[ActionDef] = &[
         app: "Azr",
         default_key: "",
     },
+    ActionDef {
+        id: "copyfgpath",
+        title: "Copy foreground app path",
+        app: "Azr",
+        default_key: "cp",
+    },
+    ActionDef {
+        id: "restartexp",
+        title: "Restart Explorer",
+        app: "System",
+        default_key: "",
+    },
 ];
 
 pub fn parse_quick_keys(text: &str) -> HashMap<String, String> {
@@ -234,5 +246,23 @@ mod tests {
         assert_eq!(key_of(b, &user), "nn");
         let t = |a: &ActionDef| crate::i18n::tr(crate::i18n::Lang::Vi, a.title).to_string();
         assert_eq!(ACTIONS[rank_actions("xx", &user, &t)[0]].id, "lock");
+    }
+
+    #[test]
+    fn new_actions_are_reachable_and_keys_stay_unique() {
+        let user = HashMap::new();
+        let t = |a: &ActionDef| a.title.to_string();
+        assert_eq!(ACTIONS[rank_actions("cp", &user, &t)[0]].id, "copyfgpath");
+        assert_eq!(
+            ACTIONS[rank_actions("restart explorer", &user, &t)[0]].id,
+            "restartexp"
+        );
+        let keys: Vec<&str> = ACTIONS
+            .iter()
+            .map(|a| a.default_key)
+            .filter(|k| !k.is_empty())
+            .collect();
+        let unique: std::collections::HashSet<&str> = keys.iter().copied().collect();
+        assert_eq!(keys.len(), unique.len(), "duplicate default quick keys");
     }
 }
