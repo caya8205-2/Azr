@@ -6,7 +6,7 @@
 
 ; Pass /DAzrVersion from the build script so this cannot drift from Cargo.toml.
 #ifndef AzrVersion
-  #define AzrVersion "0.3.0"
+  #define AzrVersion "0.3.1"
 #endif
 #ifdef Windows10Preview
   #define AzrMinVersion "10.0.19045"
