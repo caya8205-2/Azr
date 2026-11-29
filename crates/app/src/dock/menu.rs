@@ -482,6 +482,33 @@ impl Menu {
         self.show_impl(comp, gfx, items, x, top, false, false, None, Some(card))
     }
 
+    pub fn show_compact_left(
+        &mut self,
+        comp: &Compositor,
+        gfx: &Gfx,
+        items: Vec<Item>,
+        right: i32,
+        top: i32,
+        card: Card,
+    ) -> Result<()> {
+        self.show_impl(comp, gfx, items, right, top, false, true, None, Some(card))
+    }
+
+    pub fn rect(&self) -> (i32, i32, i32, i32) {
+        self.popup.rect
+    }
+
+    pub fn row_top(&self, index: usize) -> Option<i32> {
+        let key = self.popup.hwnd.0 as isize;
+        LIVE.with(|c| {
+            c.borrow().get(&key).and_then(|live| {
+                live.rows
+                    .get(index)
+                    .map(|r| self.popup.rect.1 + r.0.round() as i32)
+            })
+        })
+    }
+
     pub fn dpi(&self) -> f32 {
         self.dpi
     }

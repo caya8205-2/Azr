@@ -176,6 +176,7 @@ enum Action {
     QuickPower,
     Dock(Behavior),
     DockHideDelay(u8),
+    DockHoverOnly,
     Notch(Behavior),
     Theme(Theme),
     Lang(Lang),
@@ -1903,6 +1904,11 @@ impl Win {
                                 _ => 0,
                             },
                         ),
+                        RowDef::Toggle(
+                            prefs::tr("Show Dock only on hover"),
+                            s.dock_hover_only,
+                            Action::DockHoverOnly,
+                        ),
                         RowDef::Segments(
                             prefs::tr("Minimize effect"),
                             vec![
@@ -3542,10 +3548,21 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                     prefs::update(|s| s.quick_power_actions = !s.quick_power_actions);
                 }
                 Some(Action::Takeover) => prefs::update(|s| s.takeover = !s.takeover),
-                Some(Action::Dock(b)) => prefs::update(|s| s.dock = b),
+                Some(Action::Dock(b)) => prefs::update(|s| {
+                    s.dock = b;
+                    if b != Behavior::Smart {
+                        s.dock_hover_only = false;
+                    }
+                }),
                 Some(Action::DockHideDelay(delay)) => prefs::update(|s| {
                     s.dock_hide_delay = delay;
                     s.dock = Behavior::Smart;
+                }),
+                Some(Action::DockHoverOnly) => prefs::update(|s| {
+                    s.dock_hover_only = !s.dock_hover_only;
+                    if s.dock_hover_only {
+                        s.dock = Behavior::Smart;
+                    }
                 }),
                 Some(Action::Notch(b)) => prefs::update(|s| s.notch = b),
                 Some(Action::Theme(t)) => prefs::update(|s| s.theme = t),

@@ -78,6 +78,9 @@ struct Bar {
     app: String,
     hidden: Vec<isize>,
     menu: Menu,
+    tray_menu: Option<Menu>,
+    work_area: windows::Win32::Foundation::RECT,
+    tier: Tier,
     open: Option<u32>,
     menu_target: Option<(isize, u32)>,
     hover: Option<u32>,
@@ -143,7 +146,7 @@ fn compact_tray_label(name: &str) -> String {
     let mut chars = name.chars();
     let short: String = chars.by_ref().take(MAX_CHARS).collect();
     if chars.next().is_some() {
-        format!("{short}ΓÇª")
+        format!("{short}…")
     } else {
         short
     }
@@ -390,6 +393,9 @@ fn create(comp: &Compositor) -> windows_core::Result<Box<Bar>> {
         app: String::new(),
         hidden: vec![],
         menu,
+        tray_menu: None,
+        work_area: display.bounds,
+        tier,
         open: None,
         menu_target: None,
         hover: None,
@@ -1561,6 +1567,10 @@ impl Bar {
     }
 
     fn open_menu(&mut self, id: u32) {
+        if let Some(menu) = self.tray_menu.take() {
+            menu.hide();
+        }
+        self.tray_context = None;
         if self.open.is_none() {
             let fg = focus::foreground();
             let hwnd = if fg != 0 && window_pid(fg) == std::process::id() {
@@ -1619,6 +1629,10 @@ impl Bar {
         unsafe {
             let _ = KillTimer(Some(self.popup.hwnd), T_MENU_SWITCH);
         }
+        if let Some(menu) = self.tray_menu.take() {
+            menu.hide();
+        }
+        self.tray_context = None;
         self.menu.hide();
         self.open = None;
         self.menu_target = None;
@@ -1745,17 +1759,17 @@ impl Bar {
                     ),
                     a(809, &prefs::tr("Apps")).with_accel(&crate::launchpad::shortcut_label()),
                     Item::separator(),
-                    a(810, &prefs::tr("Azr SettingsΓÇª")),
-                    a(811, &prefs::tr("System SettingsΓÇª")),
+                    a(810, &prefs::tr("Azr Settings…")),
+                    a(811, &prefs::tr("System Settings…")),
                 ]
             }
             LOGO => vec![
                 a(100, &prefs::tr("About This PC")),
                 Item::separator(),
-                a(101, &prefs::tr("System SettingsΓÇª")),
-                a(102, &prefs::tr("Microsoft StoreΓÇª")),
+                a(101, &prefs::tr("System Settings…")),
+                a(102, &prefs::tr("Microsoft Store…")),
                 Item::separator(),
-                a(103, &prefs::tr("Azr SettingsΓÇª")),
+                a(103, &prefs::tr("Azr Settings…")),
                 a(105, &prefs::tr("Apps")).with_accel(&crate::launchpad::shortcut_label()),
                 a(106, &prefs::tr("Overview")).with_accel(
                     &crate::shortcuts::active_label(azr_core::shortcuts::Command::Overview)
@@ -1765,11 +1779,11 @@ impl Bar {
                 a(104, &prefs::tr("Force Quit Azr")),
                 Item::separator(),
                 a(110, &prefs::tr("Sleep")),
-                a(111, &prefs::tr("RestartΓÇª")),
-                a(112, &prefs::tr("Shut DownΓÇª")),
+                a(111, &prefs::tr("Restart…")),
+                a(112, &prefs::tr("Shut Down…")),
                 Item::separator(),
                 a(113, &prefs::tr("Lock Screen")),
-                a(114, &prefs::tr("Log OutΓÇª")),
+                a(114, &prefs::tr("Log Out…")),
             ],
             APP => {
                 let name = self.app_label();
@@ -1785,12 +1799,12 @@ impl Bar {
             }
             M_FILE => vec![
                 a(300, &prefs::tr("New")).with_accel("Ctrl+N"),
-                a(301, &prefs::tr("OpenΓÇª")).with_accel("Ctrl+O"),
+                a(301, &prefs::tr("Open…")).with_accel("Ctrl+O"),
                 Item::separator(),
                 a(302, &prefs::tr("Save")).with_accel("Ctrl+S"),
                 a(303, &prefs::tr("Close Window")).with_accel("Alt+F4"),
                 Item::separator(),
-                a(304, &prefs::tr("PrintΓÇª")).with_accel("Ctrl+P"),
+                a(304, &prefs::tr("Print…")).with_accel("Ctrl+P"),
             ],
             M_EDIT => vec![
                 a(400, &prefs::tr("Undo")).with_accel("Ctrl+Z"),
@@ -1801,7 +1815,7 @@ impl Bar {
                 a(404, &prefs::tr("Paste")).with_accel("Ctrl+V"),
                 a(405, &prefs::tr("Select All")).with_accel("Ctrl+A"),
                 Item::separator(),
-                a(406, &prefs::tr("FindΓÇª")).with_accel("Ctrl+F"),
+                a(406, &prefs::tr("Find…")).with_accel("Ctrl+F"),
             ],
             M_VIEW => vec![
                 a(500, &prefs::tr("Enter Full Screen")).with_accel("F11"),
@@ -1861,17 +1875,40 @@ impl Bar {
             Item::action(TRAY_CONTEXT_QUIT, &prefs::tr("Quit"), true)
                 .with_sym(Some(azr_core::symbols::Sym::XCircle)),
         ];
-        let mut point = windows::Win32::Foundation::POINT::default();
-        unsafe {
-            let _ = GetCursorPos(&mut point);
+        if self.tray_menu.is_none() {
+            match Menu::new(
+                &self.comp,
+                self.popup.hwnd,
+                self.dpi,
+                self.screen,
+                self.tier,
+            ) {
+                Ok(mut menu) => {
+                    menu.set_work_area(self.work_area);
+                    self.tray_menu = Some(menu);
+                }
+                Err(_) => return,
+            }
         }
+        let parent = self.menu.rect();
+        let top = self.menu.row_top(index).unwrap_or(parent.1);
         let (comp, gfx) = (self.comp.clone(), &self.gfx);
-        if self
-            .menu
-            .show_compact_below(&comp, gfx, items, point.x, point.y, TRAY_CARD)
-            .is_ok()
-        {
-            self.open = Some(TRAY);
+        let Some(menu) = self.tray_menu.as_mut() else {
+            return;
+        };
+        let r = menu.show_compact_left(&comp, gfx, items, parent.0 - 6, top, TRAY_CARD);
+        if r.is_ok() {
+            let sub = menu.rect();
+            azr_platform::input::begin_dismiss(
+                (
+                    parent.0.min(sub.0),
+                    parent.1.min(sub.1),
+                    (parent.0 + parent.2).max(sub.0 + sub.2),
+                    (parent.1 + parent.3).max(sub.1 + sub.3),
+                ),
+                self.popup.hwnd.0 as isize,
+                MENU_CLOSE,
+            );
             self.update_capsule();
             self.render();
         }
@@ -1911,27 +1948,31 @@ impl Bar {
     }
 
     fn pick(&mut self, cmd: usize) {
-        let target = self.menu_target;
-        self.close_menu();
-        if (TRAY_CMD..TRAY_CMD + 256).contains(&cmd) {
-            if let Some(app) = self.tray_list.get(cmd - TRAY_CMD) {
-                crate::trayapps::open(app);
-            }
-            return;
-        }
         if (TRAY_CONTEXT..TRAY_CONTEXT + 256).contains(&cmd) {
             self.show_tray_context(cmd - TRAY_CONTEXT);
             return;
         }
+        let target = self.menu_target;
         if cmd == TRAY_CONTEXT_OPEN || cmd == TRAY_CONTEXT_QUIT {
-            if let Some(index) = self.tray_context.take() {
-                if let Some(app) = self.tray_list.get(index).cloned() {
-                    if cmd == TRAY_CONTEXT_OPEN {
-                        crate::trayapps::open(&app);
-                    } else {
-                        crate::trayapps::quit(&app);
-                    }
-                }
+            let index = self.tray_context;
+            self.close_menu();
+            let Some(index) = index else {
+                return;
+            };
+            let Some(app) = self.tray_list.get(index).cloned() else {
+                return;
+            };
+            if cmd == TRAY_CONTEXT_OPEN {
+                crate::trayapps::open(&app);
+            } else {
+                crate::trayapps::quit(&app);
+            }
+            return;
+        }
+        self.close_menu();
+        if (TRAY_CMD..TRAY_CMD + 256).contains(&cmd) {
+            if let Some(app) = self.tray_list.get(cmd - TRAY_CMD) {
+                crate::trayapps::open(app);
             }
             return;
         }

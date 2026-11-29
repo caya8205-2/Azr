@@ -210,6 +210,7 @@ pub struct Dock {
     starting: bool,
     revealing: bool,
     switching: bool,
+    hover_only: bool,
     fullscreen: bool,
     idle_timer: IdleTimer,
     smart_edge: Option<RevealZone>,
@@ -358,6 +359,12 @@ fn metrics_from_prefs(dpi: f32) -> Metrics {
 
 impl Dock {
     pub fn create(host: &Host, main_hwnd: HWND, opts: Options) -> windows_core::Result<HWND> {
+        let hover_only = crate::prefs::get().dock_hover_only;
+        let mut opts = opts;
+        if hover_only {
+            opts.mode = Mode::AutoHide;
+            opts.appbar = false;
+        }
         unsafe {
             let hi: HINSTANCE = GetModuleHandleW(None)?.into();
             let class = w!("AzrDock");
@@ -511,6 +518,7 @@ impl Dock {
                 starting: true,
                 revealing: false,
                 switching: false,
+                hover_only: crate::prefs::get().dock_hover_only,
                 fullscreen: false,
                 idle_timer: IdleTimer::default(),
                 smart_edge: None,
@@ -780,6 +788,8 @@ impl Dock {
     }
 
     fn smart_should_hide(&mut self) -> bool {
+        let prefs = crate::prefs::get();
+        let hover_only = self.hover_only;
         let hovered = self.cursor_over_dock();
         let busy = hovered
             || self.preview.as_ref().is_some_and(Preview::contains_cursor)
@@ -787,10 +797,15 @@ impl Dock {
             || self.press.is_some()
             || self.dragging.is_some()
             || self.grace
-            || self.switching
+            || (!hover_only && self.switching)
+            || (hover_only && self.starting)
             || self.revealing;
-        let desktop = !busy && self.desktop_exposed();
-        let delay = Duration::from_secs(u64::from(crate::prefs::get().dock_hide_delay));
+        let desktop = !busy && !hover_only && self.desktop_exposed();
+        let delay = if hover_only {
+            Duration::ZERO
+        } else {
+            Duration::from_secs(u64::from(prefs.dock_hide_delay))
+        };
         match self.idle_timer.update(Instant::now(), delay, busy, desktop) {
             IdleHide::Keep => {
                 if hovered {
@@ -845,7 +860,11 @@ impl Dock {
         let mut point = POINT::default();
         let left = self.win_pos.0;
         let bottom = self.origin.1 + self.screen.1;
-        let depth = (14.0 * self.dpi).round() as i32;
+        let depth = if self.hover_only {
+            (self.margin + self.card_h + 8.0 * self.dpi).round() as i32
+        } else {
+            (14.0 * self.dpi).round() as i32
+        };
         let bounds = (left, bottom - depth, left + self.win.0, bottom);
         (unsafe { GetCursorPos(&mut point).is_ok() }) && hide::contains(bounds, (point.x, point.y))
     }
@@ -1317,6 +1336,11 @@ impl Dock {
 
     fn apply_prefs(&mut self) {
         let s = crate::prefs::get();
+        if s.dock_hover_only != self.hover_only {
+            self.hover_only = s.dock_hover_only;
+            self.idle_timer = IdleTimer::default();
+            self.update_visibility();
+        }
         let key = (
             s.icon_style,
             s.icon_tint,
@@ -1359,7 +1383,14 @@ impl Dock {
             );
             self.update_visibility();
         }
-        let (mode, appbar) = (s.dock.mode(), s.dock.reserves());
+        let (mode, appbar) = (
+            if s.dock_hover_only {
+                Mode::AutoHide
+            } else {
+                s.dock.mode()
+            },
+            s.dock.reserves() && !s.dock_hover_only,
+        );
         if mode != self.opts.mode || appbar != self.opts.appbar {
             let was_appbar = self.opts.appbar;
             self.opts.mode = mode;

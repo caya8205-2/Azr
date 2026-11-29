@@ -302,6 +302,7 @@ pub struct Settings {
     pub notch_round: u8,
     pub autostart: bool,
     pub dock_hide_delay: u8,
+    pub dock_hover_only: bool,
     pub dock_size: u8,
     pub dock_gap: u8,
     pub dock_zoom: u8,
@@ -386,6 +387,7 @@ impl Default for Settings {
             notch_round: 60,
             autostart: false,
             dock_hide_delay: 3,
+            dock_hover_only: false,
             dock_size: 48,
             dock_gap: 8,
             dock_zoom: 184,
@@ -588,6 +590,11 @@ impl Settings {
                 "dock_hide_delay" => {
                     if let Ok(delay @ (3 | 5 | 10)) = v.parse() {
                         s.dock_hide_delay = delay;
+                    }
+                }
+                "dock_hover_only" => {
+                    if let Some(b) = parse_bool(v) {
+                        s.dock_hover_only = b;
                     }
                 }
                 "dock_size" => {
@@ -972,6 +979,7 @@ impl Settings {
             }
         }
         text.push_str(&format!("dock_hide_delay={}\n", self.dock_hide_delay));
+        text.push_str(&format!("dock_hover_only={}\n", self.dock_hover_only));
         text.push_str(&format!("main_display={}\n", self.main_display));
         text.push_str(&format!(
             "quick_power_actions={}\n",
@@ -1225,6 +1233,9 @@ menubar_style=glass
     fn defaults_show_rail_visor_and_dock() {
         assert_eq!(Settings::parse("dock=smart").dock_hide_delay, 3);
         assert_eq!(Settings::parse("dock_hide_delay=8").dock_hide_delay, 3);
+        assert!(!Settings::default().dock_hover_only);
+        assert!(!Settings::parse("dock_hover_only=banana").dock_hover_only);
+        assert!(Settings::parse("dock_hover_only=true").dock_hover_only);
         let d = Settings::default();
         assert!(
             !d.takeover && d.menubar && d.notch_enabled && d.dock_enabled && d.notch.reserves()
