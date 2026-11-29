@@ -1,10 +1,13 @@
-; Compile with ISCC /DPayloadDir=... /DOutputPath=... installer.iss
+; Compile with ISCC /DPayloadDir=... /DOutputPath=... /DAzrVersion=... installer.iss
 ; Add /DWindows10Preview for the Windows 10 22H2 compatibility preview.
 #ifndef PayloadDir
   #error PayloadDir must point to the binary-only staging folder.
 #endif
 
-#define AzrVersion "0.3.0"
+; Pass /DAzrVersion from the build script so this cannot drift from Cargo.toml.
+#ifndef AzrVersion
+  #define AzrVersion "0.3.0"
+#endif
 #ifdef Windows10Preview
   #define AzrMinVersion "10.0.19045"
   #define AzrSetupName "Azr-Setup-Windows10-x64"

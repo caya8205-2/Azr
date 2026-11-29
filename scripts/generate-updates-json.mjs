@@ -37,7 +37,10 @@ const required = [
   'Azr-Windows-x64-Portable.zip',
 ];
 
-const roots = ['dist'];
+// Explicit directory (third argument) wins over scanning, so a stale build from an
+// earlier version in dist/ can never be picked up.
+const explicitDir = process.argv[3];
+const roots = explicitDir ? [explicitDir] : ['dist'];
 const assets = [];
 
 for (const name of required) {

@@ -1,0 +1,127 @@
+name: Release
+
+# Publishes a release whenever the workspace version in Cargo.toml changes.
+# The tag-exists guard keeps this idempotent, so an unrelated Cargo.toml edit
+# (adding a dependency, changing a flag) never produces a duplicate release.
+
+on:
+  push:
+    branches: [main]
+    paths: ['Cargo.toml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          $text = Get-Content -LiteralPath 'Cargo.toml' -Raw
+          $version = ([regex]::Match($text, '(?m)^version = "([^"]+)"')).Groups[1].Value
+          if (-not $version) { throw 'Workspace version missing.' }
+          "value=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Output "Workspace version: $version"
+
+      - name: Skip an already published version
+        id: guard
+        shell: pwsh
+        run: |
+          $version = '${{ steps.version.outputs.value }}'
+          $existing = git tag --list "v$version"
+          if ($existing) {
+            Write-Output "v$version is already released; nothing to publish."
+            "publish=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          } else {
+            "publish=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          }
+
+      - name: Format
+        if: steps.guard.outputs.publish == 'true'
+        run: cargo fmt --all -- --check
+
+      - name: Tests
+        if: steps.guard.outputs.publish == 'true'
+        run: cargo test --locked --workspace
+
+      - name: Build release binaries and portable package
+        if: steps.guard.outputs.publish == 'true'
+        shell: pwsh
+        run: ./build.ps1 -SkipTests
+
+      - name: Install Inno Setup
+        if: steps.guard.outputs.publish == 'true'
+        id: inno
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $iscc = Get-ChildItem -Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe","${env:ProgramFiles}\Inno Setup 6\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) { throw 'ISCC.exe not found after installing Inno Setup.' }
+          "iscc=$($iscc.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Build installers
+        if: steps.guard.outputs.publish == 'true'
+        shell: pwsh
+        run: |
+          $version = '${{ steps.version.outputs.value }}'
+          $out = Join-Path $PWD 'dist\release'
+          $payload = Join-Path $out 'payload'
+          New-Item -ItemType Directory -Force $payload | Out-Null
+          Copy-Item 'target\release\azr.exe','target\release\azr-guard.exe' -Destination $payload -Force
+          Copy-Item "$env:WINDIR\System32\vcruntime140.dll","$env:WINDIR\System32\vcruntime140_1.dll" -Destination $payload -Force
+          Copy-Item 'LICENSE.md' -Destination (Join-Path $payload 'LICENSE.txt') -Force
+          Copy-Item 'legal\THIRD-PARTY-LICENSES.md' -Destination (Join-Path $payload 'THIRD-PARTY-LICENSES.txt') -Force
+          Copy-Item 'assets\fonts' -Destination $payload -Recurse -Force
+          New-Item -ItemType Directory -Force (Join-Path $payload 'brand') | Out-Null
+          Copy-Item 'assets\brand\azr-liquid-glass.png' -Destination (Join-Path $payload 'brand') -Force
+
+          $iscc = '${{ steps.inno.outputs.iscc }}'
+          & $iscc "/DPayloadDir=$payload" "/DOutputPath=$out" "/DAzrVersion=$version" 'packaging\installer.iss'
+          if ($LASTEXITCODE -ne 0) { throw 'Windows 11 installer failed.' }
+          & $iscc /DWindows10Preview "/DPayloadDir=$payload" "/DOutputPath=$out" "/DAzrVersion=$version" 'packaging\installer.iss'
+          if ($LASTEXITCODE -ne 0) { throw 'Windows 10 installer failed.' }
+
+          $portable = Get-ChildItem 'dist' -Recurse -Filter "Azr-$version-portable.zip" | Select-Object -First 1
+          if (-not $portable) { throw "Portable package for $version not found." }
+          Copy-Item $portable.FullName -Destination (Join-Path $out 'Azr-Windows-x64-Portable.zip') -Force
+
+          $files = 'Azr-Setup-Windows11-x64.exe','Azr-Setup-Windows10-x64.exe','Azr-Windows-x64-Portable.zip'
+          $lines = foreach ($f in $files) {
+            (Get-FileHash -LiteralPath (Join-Path $out $f) -Algorithm SHA256).Hash.ToLower() + '  ' + $f
+          }
+          Set-Content -LiteralPath (Join-Path $out 'SHA256SUMS.txt') -Value $lines -Encoding ascii
+
+      - name: Generate update manifest
+        if: steps.guard.outputs.publish == 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force 'dist\release' | Out-Null
+          node scripts/generate-updates-json.mjs ${{ steps.version.outputs.value }} 'dist\release'
+
+      - name: Publish release
+        if: steps.guard.outputs.publish == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.value }}
+          name: Azr ${{ steps.version.outputs.value }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/release/Azr-Setup-Windows11-x64.exe
+            dist/release/Azr-Setup-Windows10-x64.exe
+            dist/release/Azr-Windows-x64-Portable.zip
+            dist/release/SHA256SUMS.txt
+            updates.json

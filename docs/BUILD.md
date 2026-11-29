@@ -10,6 +10,17 @@ cd Azr
 
 The script tests the locked workspace, builds release binaries, and packages a portable ZIP with SHA-256 hashes in `dist`. It does not launch or install Azr.
 
+## Releasing
+
+Releases are published by CI, not by hand:
+
+1. Bump `version` under `[workspace.package]` in `Cargo.toml` and refresh `Cargo.lock`.
+2. Push to `main`.
+
+`.github/workflows/release.yml` runs on any push that touches `Cargo.toml`. It exits early when the tag for that version already exists, so edits that do not change the version cannot publish twice. Otherwise it verifies, builds, produces both installers and the portable archive, writes `SHA256SUMS.txt` and `updates.json`, then tags and publishes the GitHub release.
+
+`updates.json` is the manifest the in-app update checker reads first; it falls back to the GitHub API when the manifest is missing.
+
 ```powershell
 cargo fmt --all -- --check
 cargo test --locked --workspace
@@ -19,7 +30,7 @@ Tiếng Việt: Cần Windows 11 x64, Rust stable, công cụ C++ x64 của Visu
 
 ## Installer packaging
 
-The installer recipe is in [packaging/installer.iss](../packaging/installer.iss). It is compiled separately with Inno Setup. Supply `PayloadDir` for the runtime staging folder and `OutputPath` for the generated installer.
+The installer recipe is in [packaging/installer.iss](../packaging/installer.iss). It is compiled separately with Inno Setup. Supply `PayloadDir` for the runtime staging folder, `OutputPath` for the generated installer, and `AzrVersion` so the installer cannot drift from `Cargo.toml`.
 
 The runtime payload contains `azr.exe`, `azr-guard.exe`, the required Visual C++ runtime DLLs, bundled fonts, the brand image, and license files. Exclude source files, debug symbols, and development tools. Test installation, application startup, and uninstallation in Windows Sandbox before publishing.
 
@@ -30,8 +41,8 @@ Tiếng Việt: Công thức đóng gói nằm trong `packaging/installer.iss` v
 Add `/DWindows10Preview` to the installer build to target Windows 10 22H2 x64 (build 19045). The preview uses the same Azr and guard executables, app ID, install location, and preferences as the standard package. It can update an existing Azr installation. The default installer targets Windows 11 build 22000 or later.
 
 ```powershell
-ISCC.exe "/DPayloadDir=C:\build\Azr" "/DOutputPath=C:\build\output" packaging\installer.iss
-ISCC.exe /DWindows10Preview "/DPayloadDir=C:\build\Azr" "/DOutputPath=C:\build\output" packaging\installer.iss
+ISCC.exe "/DPayloadDir=C:\build\Azr" "/DOutputPath=C:\build\output" "/DAzrVersion=0.4.0" packaging\installer.iss
+ISCC.exe /DWindows10Preview "/DPayloadDir=C:\build\Azr" "/DOutputPath=C:\build\output" "/DAzrVersion=0.4.0" packaging\installer.iss
 ```
 
 The output files are `Azr-Setup-Windows11-x64.exe` and `Azr-Setup-Windows10-x64.exe`. Keep these filenames on future GitHub releases so the version-independent download links in both READMEs continue to work.
