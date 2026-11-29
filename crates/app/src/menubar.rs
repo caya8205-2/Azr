@@ -152,6 +152,43 @@ fn compact_tray_label(name: &str) -> String {
     }
 }
 
+/// Indices in tray menu order: apps that share a display name sit together, so
+/// helpers of one product read as one block instead of scattered rows.
+fn tray_display_order(apps: &[azr_platform::tray::TrayApp]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..apps.len()).collect();
+    order.sort_by(|a, b| {
+        let (x, y) = (&apps[*a], &apps[*b]);
+        x.name
+            .to_lowercase()
+            .cmp(&y.name.to_lowercase())
+            .then_with(|| x.exe.to_lowercase().cmp(&y.exe.to_lowercase()))
+            .then_with(|| x.path.cmp(&y.path))
+    });
+    order
+}
+
+fn tray_ambiguous_names(apps: &[azr_platform::tray::TrayApp]) -> Vec<String> {
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    for app in apps {
+        *seen.entry(app.name.to_lowercase()).or_default() += 1;
+    }
+    seen.into_iter()
+        .filter(|(_, n)| *n > 1)
+        .map(|(name, _)| name)
+        .collect()
+}
+
+/// Several helper processes of one product would otherwise show up as identical
+/// rows, so the executable name is appended to tell them apart.
+fn tray_row_label(app: &azr_platform::tray::TrayApp, ambiguous: bool) -> String {
+    if ambiguous {
+        let stem = app.exe.trim_end_matches(".exe").trim_start_matches("--");
+        compact_tray_label(&format!("{} ({stem})", app.name))
+    } else {
+        compact_tray_label(&app.name)
+    }
+}
+
 fn recolor(b: &Bitmap, rgb: [u8; 3]) -> Vec<u8> {
     let mut out = b.bgra.clone();
     for px in out.chunks_exact_mut(4) {
@@ -1840,11 +1877,14 @@ impl Bar {
                 if self.tray_list.is_empty() {
                     items.push(Item::action(0, &prefs::tr("No tray apps"), false));
                 } else {
-                    for (i, app) in self.tray_list.iter().enumerate() {
+                    let ambiguous = tray_ambiguous_names(&self.tray_list);
+                    for i in tray_display_order(&self.tray_list) {
+                        let app = &self.tray_list[i];
+                        let label =
+                            tray_row_label(app, ambiguous.contains(&app.name.to_lowercase()));
                         let icon = self.tray_icons.get(&app.path).cloned().flatten();
-                        let mut item =
-                            Item::action(TRAY_CMD + i, &compact_tray_label(&app.name), true)
-                                .with_right_action(TRAY_CONTEXT + i);
+                        let mut item = Item::action(TRAY_CMD + i, &label, true)
+                            .with_right_action(TRAY_CONTEXT + i);
                         item = if let Some(icon) = icon {
                             item.with_icon(Some(icon))
                         } else {
@@ -2141,6 +2181,38 @@ mod tests {
         assert!(!outside_bar(bar, click(-1750, -90)));
         assert!(outside_bar(bar, click(-1750, -70)));
         assert!(outside_bar(bar, click(10, -90)));
+    }
+
+    fn app(name: &str, exe: &str, path: &str) -> azr_platform::tray::TrayApp {
+        azr_platform::tray::TrayApp {
+            name: name.to_string(),
+            exe: exe.to_string(),
+            path: path.to_string(),
+            pids: vec![1],
+        }
+    }
+
+    #[test]
+    fn helper_processes_of_one_app_group_together_and_stay_distinguishable() {
+        let apps = vec![
+            app("Discord", "Discord.exe", "C:/apps/Discord.exe"),
+            app("Malwarebytes", "mbam.exe", "C:/apps/mbam.exe"),
+            app("Malwarebytes", "mbamtray.exe", "C:/apps/mbamtray.exe"),
+        ];
+        let order = tray_display_order(&apps);
+        assert_eq!(order.len(), apps.len());
+        let names: Vec<&str> = order.iter().map(|i| apps[*i].name.as_str()).collect();
+        assert_eq!(names, ["Discord", "Malwarebytes", "Malwarebytes"]);
+
+        let ambiguous = tray_ambiguous_names(&apps);
+        let labels: Vec<String> = order
+            .iter()
+            .map(|i| tray_row_label(&apps[*i], ambiguous.contains(&apps[*i].name.to_lowercase())))
+            .collect();
+        assert_eq!(labels[0], "Discord");
+        assert_eq!(labels[1], "Malwarebytes (mbam)");
+        assert_eq!(labels[2], "Malwarebytes (mbamtray)");
+        assert_ne!(labels[1], labels[2]);
     }
 }
 
