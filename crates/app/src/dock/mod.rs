@@ -860,11 +860,7 @@ impl Dock {
         let mut point = POINT::default();
         let left = self.win_pos.0;
         let bottom = self.origin.1 + self.screen.1;
-        let depth = if self.hover_only {
-            (self.margin + self.card_h + 8.0 * self.dpi).round() as i32
-        } else {
-            (14.0 * self.dpi).round() as i32
-        };
+        let depth = (14.0 * self.dpi).round() as i32;
         let bounds = (left, bottom - depth, left + self.win.0, bottom);
         (unsafe { GetCursorPos(&mut point).is_ok() }) && hide::contains(bounds, (point.x, point.y))
     }
