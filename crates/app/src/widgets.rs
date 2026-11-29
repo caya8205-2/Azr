@@ -34,8 +34,6 @@ const T_SNAP: usize = 4;
 const SNAP_MS: f32 = 220.0;
 const CMD_EDIT: usize = 1;
 const CMD_REMOVE: usize = 2;
-const CMD_CITIES: usize = 3;
-const CMD_CITY_TOGGLE: usize = 100;
 const MARGIN: f32 = 26.0;
 const RADIUS: f32 = 32.0;
 const PREVIEW: f32 = 0.6;
@@ -64,7 +62,6 @@ struct Widget {
     sig: String,
     hover: bool,
     tracking: bool,
-    cities: [u8; widgets::DEFAULT_CITIES.len()],
 }
 
 struct Drag {
@@ -475,7 +472,7 @@ impl Mgr {
         for p in placed {
             let at = self.slot_kind(None, p.kind, (p.x, p.y));
             moved |= at != (p.x, p.y);
-            self.spawn_with(p.kind, at, false, p.cities);
+            self.spawn(p.kind, at, false);
         }
         if moved {
             self.save();
@@ -497,7 +494,6 @@ impl Mgr {
                 kind: w.kind,
                 x: w.pos.0,
                 y: w.pos.1,
-                cities: w.cities,
             })
             .collect();
         let _ = std::fs::create_dir_all(paths::config_dir());
@@ -526,7 +522,7 @@ impl Mgr {
         let placed: Vec<_> = self
             .list
             .iter()
-            .map(|w| (w.kind, (w.pos.0 + delta.0, w.pos.1 + delta.1), w.cities))
+            .map(|w| (w.kind, (w.pos.0 + delta.0, w.pos.1 + delta.1)))
             .collect();
         self.origin = origin;
         self.dpi = dpi;
@@ -542,9 +538,9 @@ impl Mgr {
         if self.default_layout {
             self.spawn_default_layout();
         } else {
-            for (k, p, cities) in placed {
+            for (k, p) in placed {
                 let pos = self.slot_kind(None, k, p);
-                self.spawn_with(k, pos, false, cities);
+                self.spawn(k, pos, false);
             }
             if moved {
                 self.save();
@@ -554,16 +550,6 @@ impl Mgr {
     }
 
     fn spawn(&mut self, kind: Kind, pos: (i32, i32), pop: bool) -> Option<usize> {
-        self.spawn_with(kind, pos, pop, widgets::DEFAULT_CITIES)
-    }
-
-    fn spawn_with(
-        &mut self,
-        kind: Kind,
-        pos: (i32, i32),
-        pop: bool,
-        cities: [u8; widgets::DEFAULT_CITIES.len()],
-    ) -> Option<usize> {
         let d = self.dpi;
         let (w, h) = widgets::size_of(kind, d);
         let m = MARGIN * d;
@@ -623,7 +609,6 @@ impl Mgr {
             sig: String::new(),
             hover: false,
             tracking: false,
-            cities,
         });
         let i = self.list.len() - 1;
         self.paint(i);
@@ -667,12 +652,11 @@ impl Mgr {
     fn paint(&mut self, i: usize) {
         let kind = self.list[i].kind;
         let (w, h) = self.list[i].size;
-        let cities = self.list[i].cities;
         let content = self.list[i].popup.content.clone();
         if let Ok(k) = content.Children() {
             let _ = k.RemoveAll();
         }
-        let hands = self.draw_with(&content, kind, w, h, false, cities);
+        let hands = self.draw(&content, kind, w, h, false);
         if self.edit {
             self.badge(&content);
         }
@@ -915,18 +899,6 @@ impl Mgr {
         h: f32,
         preview: bool,
     ) -> Vec<Hand> {
-        self.draw_with(p, kind, w, h, preview, widgets::DEFAULT_CITIES)
-    }
-
-    fn draw_with(
-        &mut self,
-        p: &ContainerVisual,
-        kind: Kind,
-        w: f32,
-        h: f32,
-        preview: bool,
-        cities: [u8; widgets::DEFAULT_CITIES.len()],
-    ) -> Vec<Hand> {
         let d = self.dpi;
         let radius = RADIUS * d;
         let (card, fg) = palette(kind);
@@ -963,17 +935,7 @@ impl Mgr {
                 let slot = (w - 2.0 * pad) / 4.0;
                 let utc = utc_minutes();
                 let local = sys::utc_offset_min();
-                let chosen: Vec<&widgets::City> = cities
-                    .iter()
-                    .filter(|c| (**c as usize) < widgets::CITIES.len())
-                    .map(|c| &widgets::CITIES[*c as usize])
-                    .collect();
-                let selected = if chosen.is_empty() {
-                    widgets::CITIES.iter().collect::<Vec<_>>()
-                } else {
-                    chosen
-                };
-                for (k, city) in selected.iter().enumerate() {
+                for (k, city) in widgets::CITIES.iter().enumerate() {
                     let cx = pad + slot * (k as f32 + 0.5);
                     let cy = 14.0 * d + r;
                     self.face(p, cx, cy, r, Some(city.offset_min), false, &mut hands);
@@ -1710,87 +1672,15 @@ impl Mgr {
                 menu.set_work_area(display.bounds);
             }
         }
-        let items = if self.list.get(i).is_some_and(|w| w.kind == Kind::WorldClock) {
-            vec![
-                MItem::action(CMD_CITIES, prefs::tr("Choose cities\u{2026}"), true),
-                MItem::action(CMD_EDIT, prefs::tr("Edit Widgets\u{2026}"), true),
-                MItem::action(CMD_REMOVE, prefs::tr("Remove Widget"), true),
-            ]
-        } else {
-            vec![
-                MItem::action(CMD_EDIT, prefs::tr("Edit Widgets\u{2026}"), true),
-                MItem::action(CMD_REMOVE, prefs::tr("Remove Widget"), true),
-            ]
-        };
+        let items = vec![
+            MItem::action(CMD_EDIT, prefs::tr("Edit Widgets\u{2026}"), true),
+            MItem::action(CMD_REMOVE, prefs::tr("Remove Widget"), true),
+        ];
         self.menu_for = Some(i);
         let comp = self.comp.clone();
         if let (Some(m), Some(g)) = (self.menu.as_mut(), self.gfx.as_ref()) {
             let _ = m.show(&comp, g, items, x, y);
         }
-    }
-
-    fn open_city_picker(&mut self, i: usize) {
-        let Some(w) = self.list.get(i) else { return };
-        let selected = w.cities;
-        let items: Vec<MItem> = widgets::CITIES
-            .iter()
-            .enumerate()
-            .map(|(k, city)| {
-                let on = selected.contains(&(k as u8));
-                let mut item = MItem::action(CMD_CITY_TOGGLE + k, city.name, true)
-                    .with_lead(azr_core::symbols::Sym::Check, on);
-                if !on
-                    && selected
-                        .iter()
-                        .filter(|c| (**c as usize) < widgets::CITIES.len())
-                        .count()
-                        >= 4
-                {
-                    item.enabled = false;
-                }
-                item
-            })
-            .collect();
-        let (x, y) = cursor();
-        let comp = self.comp.clone();
-        self.menu_for = Some(i);
-        if let (Some(m), Some(g)) = (self.menu.as_mut(), self.gfx.as_ref()) {
-            let _ = m.show(&comp, g, items, x, y);
-        }
-    }
-
-    fn toggle_city(&mut self, i: usize, city: usize) {
-        let Some(w) = self.list.get_mut(i) else {
-            return;
-        };
-        if city >= widgets::CITIES.len() {
-            return;
-        }
-        let city = city as u8;
-        let mut slots: Vec<u8> = w
-            .cities
-            .iter()
-            .copied()
-            .filter(|c| (*c as usize) < widgets::CITIES.len())
-            .collect();
-        if let Some(at) = slots.iter().position(|c| *c == city) {
-            // Keep at least one city, otherwise the widget would render empty.
-            if slots.len() > 1 {
-                slots.remove(at);
-            }
-        } else if slots.len() < 4 {
-            slots.push(city);
-        }
-        let mut next = widgets::DEFAULT_CITIES;
-        for (slot, value) in next
-            .iter_mut()
-            .zip(slots.iter().chain(std::iter::repeat(&u8::MAX)))
-        {
-            *slot = *value;
-        }
-        w.cities = next;
-        self.paint(i);
-        self.save();
     }
 
     fn set_edit(&mut self, on: bool) {
@@ -2235,11 +2125,6 @@ unsafe extern "system" fn ctl_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
                 match id {
                     CMD_EDIT => mg.open_gallery(),
                     CMD_REMOVE => mg.remove(i),
-                    CMD_CITIES => mg.open_city_picker(i),
-                    c if c >= CMD_CITY_TOGGLE => {
-                        mg.toggle_city(i, c - CMD_CITY_TOGGLE);
-                        mg.open_city_picker(i);
-                    }
                     _ => {}
                 }
             });

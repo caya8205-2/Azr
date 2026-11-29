@@ -320,19 +320,18 @@ fn update_row() -> RowDef {
     let status = updates::status();
     let (title, subtitle) = match &status {
         Status::Available(update) | Status::InstallFailed(update) => {
-            let in_place =
-                updates::pick_action(updates::update_mode()) == updates::PickAction::Install;
-            let title = if !in_place {
+            let portable = updates::update_mode() == updates::UpdateMode::Portable;
+            let title = if portable {
                 "Download update"
             } else if matches!(status, Status::InstallFailed(_)) {
                 "Retry update"
             } else {
                 "Install update"
             };
-            let subtitle = if in_place {
-                update.tag.clone()
-            } else {
+            let subtitle = if portable {
                 prefs::tr("Opens the release page in your browser").to_string()
+            } else {
+                update.tag.clone()
             };
             return RowDef::Pick(prefs::tr(title), subtitle, Action::InstallUpdate);
         }
