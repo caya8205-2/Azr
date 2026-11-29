@@ -7,6 +7,35 @@ use windows::Win32::UI::WindowsAndMessaging::WM_APP;
 pub const WM_STATUS: u32 = WM_APP + 77;
 pub const RELEASES: &str = "https://github.com/caya8205-2/Azr/releases/latest";
 
+/// A portable build has no uninstaller, so it cannot replace itself. The About
+/// row must say so instead of promising an in-place update.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UpdateMode {
+    InPlace,
+    Portable,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PickAction {
+    Install,
+    OpenReleasePage,
+}
+
+pub fn pick_action(mode: UpdateMode) -> PickAction {
+    match mode {
+        UpdateMode::InPlace => PickAction::Install,
+        UpdateMode::Portable => PickAction::OpenReleasePage,
+    }
+}
+
+pub fn update_mode() -> UpdateMode {
+    if install_dir().is_some() {
+        UpdateMode::InPlace
+    } else {
+        UpdateMode::Portable
+    }
+}
+
 #[derive(Clone)]
 pub enum Status {
     Idle,
@@ -88,8 +117,23 @@ pub fn install_dir() -> Option<PathBuf> {
     (dir.join("unins000.exe").is_file() && dir.join("unins000.dat").is_file()).then_some(dir)
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn portable_builds_open_the_release_page_instead_of_installing() {
+        assert_eq!(
+            pick_action(UpdateMode::Portable),
+            PickAction::OpenReleasePage
+        );
+        assert_eq!(pick_action(UpdateMode::InPlace), PickAction::Install);
+    }
+}
+
 pub fn install() {
     let Some(dir) = install_dir() else {
+        log::line("update", "portable build, opening release page");
         azr_platform::launch::open(RELEASES);
         return;
     };

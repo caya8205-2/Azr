@@ -45,6 +45,36 @@ mod tests {
         assert!(update.verify(b"junk").is_err());
         assert!(update.verify(b"").is_err());
     }
+
+    fn manifest(version: &str, name: &str, size: usize, sha: &str) -> Vec<u8> {
+        format!(
+            r#"{{"version":"{version}","tag":"v{version}","assets":[{{"name":"{name}","size":{size},"sha256":"{sha}"}}]}}"#
+        )
+        .into_bytes()
+    }
+
+    #[test]
+    fn manifest_offers_newer_stable_releases_and_rejects_bad_input() {
+        let sha = "a".repeat(64);
+        let json = manifest("0.3.1", WINDOWS_11, 4319651, &sha);
+        let update = from_manifest(&json, "0.3.0", WINDOWS_11).unwrap().unwrap();
+        assert_eq!(update.tag, "v0.3.1");
+        assert_eq!(update.size, 4319651);
+        assert!(update.url.ends_with("/v0.3.1/Azr-Setup-Windows11-x64.exe"));
+        assert!(from_manifest(&json, "0.3.1", WINDOWS_11).unwrap().is_none());
+        assert!(from_manifest(&json, "0.3.2", WINDOWS_11).unwrap().is_none());
+        assert!(from_manifest(
+            &manifest("0.3.1", WINDOWS_11, 10, "nope"),
+            "0.3.0",
+            WINDOWS_11
+        )
+        .is_err());
+        assert!(
+            from_manifest(&manifest("0.3.1", WINDOWS_11, 0, &sha), "0.3.0", WINDOWS_11).is_err()
+        );
+        assert!(from_manifest(&json, "0.3.0", "Azr-Setup-Windows10-x64.exe").is_err());
+        assert!(from_manifest(b"{}", "0.3.0", WINDOWS_11).is_err());
+    }
 }
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -58,6 +88,7 @@ use windows::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_
 use windows::Win32::System::SystemInformation::GetSystemDirectoryW;
 
 const LATEST: &str = "https://api.github.com/repos/caya8205-2/Azr/releases/latest";
+const MANIFEST: &str = "https://github.com/caya8205-2/Azr/releases/latest/download/updates.json";
 const DOWNLOADS: &str = "https://github.com/caya8205-2/Azr/releases/download";
 const MAX_INSTALLER: usize = 64 * 1024 * 1024;
 
@@ -82,6 +113,20 @@ struct Asset {
     name: String,
     size: usize,
     digest: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Manifest {
+    version: String,
+    tag: String,
+    assets: Vec<ManifestAsset>,
+}
+
+#[derive(Deserialize)]
+struct ManifestAsset {
+    name: String,
+    size: usize,
+    sha256: String,
 }
 
 fn stable_version(text: &str) -> Option<(u32, u32, u32)> {
@@ -116,15 +161,50 @@ fn newer(json: &[u8], current: &str, installer: &str) -> Result<Option<Update>, 
         .into_iter()
         .find(|asset| asset.name == installer)
         .ok_or("No installer for this Windows version")?;
-    let digest = asset
-        .digest
-        .as_deref()
-        .and_then(|d| d.strip_prefix("sha256:"))
-        .filter(|d| d.len() == 64 && d.bytes().all(|c| c.is_ascii_hexdigit()))
-        .ok_or("Release installer has no valid SHA-256")?
-        .to_ascii_lowercase();
+    let digest =
+        digest_of(asset.digest.as_deref()).ok_or("Release installer has no valid SHA-256")?;
     if !(1..=MAX_INSTALLER).contains(&asset.size) {
         return Err("Invalid release installer size".into());
+    }
+    Ok(Some(Update {
+        url: format!("{DOWNLOADS}/{tag}/{installer}"),
+        tag,
+        size: asset.size,
+        digest,
+    }))
+}
+
+fn digest_of(raw: Option<&str>) -> Option<String> {
+    raw.and_then(|d| d.strip_prefix("sha256:"))
+        .filter(|d| d.len() == 64 && d.bytes().all(|c| c.is_ascii_hexdigit()))
+        .map(|d| d.to_ascii_lowercase())
+}
+
+fn plain_digest(raw: &str) -> Option<String> {
+    let d = raw.trim();
+    (d.len() == 64 && d.bytes().all(|c| c.is_ascii_hexdigit())).then(|| d.to_ascii_lowercase())
+}
+
+fn from_manifest(json: &[u8], current: &str, installer: &str) -> Result<Option<Update>, String> {
+    let manifest: Manifest = serde_json::from_slice(json).map_err(|e| e.to_string())?;
+    let current = stable_version(current).ok_or("Invalid installed version")?;
+    let remote = stable_version(manifest.version.trim_start_matches('v'))
+        .ok_or("Invalid manifest version")?;
+    if remote <= current {
+        return Ok(None);
+    }
+    let asset = manifest
+        .assets
+        .into_iter()
+        .find(|asset| asset.name == installer)
+        .ok_or("No installer for this Windows version")?;
+    let digest = plain_digest(&asset.sha256).ok_or("Manifest installer has no valid SHA-256")?;
+    if !(1..=MAX_INSTALLER).contains(&asset.size) {
+        return Err("Invalid release installer size".into());
+    }
+    let tag = manifest.tag;
+    if stable_version(tag.trim_start_matches('v')).is_none() {
+        return Err("Invalid manifest tag".into());
     }
     Ok(Some(Update {
         url: format!("{DOWNLOADS}/{tag}/{installer}"),
@@ -159,6 +239,21 @@ pub fn check(current: &str) -> Result<Option<Update>, String> {
         19045.. => "Azr-Setup-Windows10-x64.exe",
         _ => return Err("Unsupported Windows version".into()),
     };
+    if let Ok(body) = fetch(MANIFEST, 256 * 1024, "10") {
+        match from_manifest(&body, current, installer) {
+            Ok(result) => {
+                crate::log::line("update", "manifest");
+                return Ok(result);
+            }
+            Err(error) => {
+                crate::log::line(
+                    "update",
+                    &format!("manifest rejected ({error}), falling back"),
+                );
+            }
+        }
+    }
+    crate::log::line("update", "github api");
     newer(&fetch(LATEST, 1024 * 1024, "15")?, current, installer)
 }
 

@@ -85,6 +85,10 @@ const VI: &[(&str, &str)] = &[
     ("An update is available", "Đã có bản cập nhật"),
     ("Install update", "Cài bản cập nhật"),
     ("Download update", "Tải bản cập nhật"),
+    (
+        "Opens the release page in your browser",
+        "Mở trang phát hành trong trình duyệt",
+    ),
     ("Retry update", "Thử cập nhật lại"),
     ("Downloading update…", "Đang tải bản cập nhật…"),
     ("Azr will reopen after setup", "Azr sẽ mở lại sau khi cài xong"),
@@ -670,6 +674,10 @@ const ID: &[(&str, &str)] = &[
     ("An update is available", "Ada pembaruan tersedia"),
     ("Install update", "Pasang pembaruan"),
     ("Download update", "Unduh pembaruan"),
+    (
+        "Opens the release page in your browser",
+        "Membuka halaman rilis di browser",
+    ),
     ("Retry update", "Coba pembaruan lagi"),
     ("Downloading update…", "Mengunduh pembaruan…"),
     ("Azr will reopen after setup", "Azr akan terbuka lagi setelah pemasangan"),
