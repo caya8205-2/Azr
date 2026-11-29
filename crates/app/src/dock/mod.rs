@@ -773,17 +773,6 @@ impl Dock {
         }
     }
 
-    /// Empties the clickable region so presses fall through to the window the user
-    /// just switched to. Hiding is animated and only completes half a second later,
-    /// so leaving the region in place swallowed clicks in that gap.
-    fn set_region_empty(&mut self) {
-        self.region_full = false;
-        unsafe {
-            let rgn = CreateRectRgn(0, 0, 0, 0);
-            SetWindowRgn(self.hwnd, Some(rgn), true);
-        }
-    }
-
     fn interacting(&self) -> bool {
         self.tracking
             || self.preview_hover
@@ -956,14 +945,12 @@ impl Dock {
         if hide && self.shown {
             self.shown = false;
             self.hide_popups();
-            self.set_region_empty();
             self.animate_stage(self.win.1 as f32 + 8.0);
             timer(self.hwnd, TIMER_HIDEWIN, 500);
             log::line("dock", "sembunyi");
         } else if !hide && !self.shown {
             self.shown = true;
             kill(self.hwnd, TIMER_HIDEWIN);
-            self.set_region(self.tracking);
             unsafe {
                 let _ = ShowWindow(self.hwnd, SW_SHOWNOACTIVATE);
             }
