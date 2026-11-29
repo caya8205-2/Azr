@@ -2674,7 +2674,9 @@ impl Win {
         };
         let parent = &side_body;
         for (name, glyph, color, idx) in PAGES {
-            if !self.page_matches(idx, name, &query) {
+            // Keep the active page listed even when it stops matching, so the
+            // selection never disappears out from under the sidebar.
+            if !self.page_matches(idx, name, &query) && idx != self.tab {
                 continue;
             }
             let sel = idx == self.tab;
